@@ -8,6 +8,7 @@ use App\Enums\HomeTabType;
 use App\Http\Traits\HandlesHomeTabType;
 use App\Pages\HomeIndexPage;
 use App\Services\HomeListingsService;
+use App\Services\Market;
 use App\Services\UsernameService;
 use Illuminate\Http\Request;
 use Spatie\LaravelData\PaginatedDataCollection;
@@ -26,7 +27,7 @@ class HomeController
         $cacheKey = "home_page_{$tab->value}_page_{$page}";
 
         if (in_array($tab, [HomeTabType::Buy, HomeTabType::Sell])) {
-            $listings = Cache::tags('home_listings')->remember($cacheKey, now()->addMinutes(5), function () use ($service, $tab, $type, $page) {
+            $listings = Cache::tags(Market::key('home_listings'))->remember($cacheKey, now()->addMinutes(5), function () use ($service, $tab, $type, $page) {
                 return $service->fetch($tab, $type, $page);
             });
         } else {
@@ -36,7 +37,7 @@ class HomeController
 
         // Get the signed in user's favorites if they are on favorites tab and they're signed in
         if ($tab === HomeTabType::Favorites && $request->user()) {
-            $favorites = Cache::tags('user_favorites')->remember("user_{$request->user()->id}_favorites", now()->addHours(6), function () use ($request) {
+            $favorites = Cache::tags(Market::key('user_favorites'))->remember("user_{$request->user()->id}_favorites", now()->addHours(6), function () use ($request) {
                 return ItemData::collect($request->user()->favorites()->latest()->get(), DataCollection::class);
             });
         }

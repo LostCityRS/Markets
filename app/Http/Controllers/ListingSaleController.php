@@ -6,6 +6,7 @@ use App\Data\Listing\ListingData;
 use App\Data\Listing\ListingOfferData;
 use App\Data\Listing\ListingSaleFormData;
 use App\Models\Listing;
+use App\Services\Market;
 use App\Pages\ListingsSalePage;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
@@ -20,7 +21,7 @@ class ListingSaleController
     {
         $this->authorize('update', $listing);
 
-        $redirect = $request->query('redirect', route('listings.index'));
+        $redirect = $request->query('redirect', route(Market::routeName('listings.index')));
 
         return Inertia::modal('listings/sell/page', new ListingsSalePage(
             listing: ListingData::from($listing->load('item', 'offers.items.item')),
@@ -32,12 +33,12 @@ class ListingSaleController
                 redirect: $redirect,
             ),
         ))
-            ->baseRoute('listings.index');
+            ->baseRoute(Market::routeName('listings.index'));
     }
 
-    public function store(ListingSaleFormData $data, Request $request)
+    public function store(Listing $listing, ListingSaleFormData $data)
     {
-        $listing = Listing::findOrFail($data->id);
+        abort_unless($listing->id === $data->id, 422, 'Sale listing does not match the URL.');
         $this->authorize('update', $listing);
 
         if ($data->quantity < $listing->quantity) {
@@ -46,7 +47,7 @@ class ListingSaleController
             $this->markFullSale($listing, $data);
         }
 
-        $redirect = $data->redirect ?? route('listings.index');
+        $redirect = $data->redirect ?? route(Market::routeName('listings.index'));
 
         return redirect($redirect)
             ->success('Listing sold successfully')

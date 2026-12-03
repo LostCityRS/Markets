@@ -2,7 +2,9 @@
 
 namespace App\Data\Listing;
 
+use App\Models\Item;
 use App\Models\Listing;
+use App\Services\Market;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Validation\Rule;
 use Spatie\LaravelData\Data;
@@ -22,7 +24,7 @@ class ListingSaleFormData extends Data
     public static function rules(): array
     {
         return [
-            'id' => ['required', 'exists:listings,id'],
+            'id' => ['required', Rule::exists('listings', 'id')->where('world', Market::world())],
 
             // Sale price (you can switch back to 'required' if you always want it)
             'price' => ['nullable', 'integer', 'min:1'],
@@ -44,7 +46,7 @@ class ListingSaleFormData extends Data
             'offers.*.items.*.item_id' => [
                 'required_with:offers.*.items',
                 'integer',
-                Rule::exists('items', 'id')->where('is_active', true),
+                Item::listableIdRule(),
             ],
 
             'offers.*.items.*.quantity' => [

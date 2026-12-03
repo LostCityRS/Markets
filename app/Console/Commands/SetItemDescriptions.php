@@ -27,6 +27,7 @@ class SetItemDescriptions extends Command
         $items = json_decode($json, true);
         $items = array_map(function ($item) {
             return [
+                'world' => 2004,
                 'game_id' => $item['id'],
                 'name' => $item['name'],
                 'slug' => $item['debugname'],
@@ -38,7 +39,7 @@ class SetItemDescriptions extends Command
         $items = array_chunk($items, 1000);
 
         foreach ($items as $chunk) {
-            DB::table('items')->upsert($chunk, ['game_id'], ['description']);
+            DB::table('items')->upsert($chunk, ['world', 'game_id'], ['description']);
         }
 
         $this->info('All item descriptions have been successfully set!');

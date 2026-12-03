@@ -10,9 +10,11 @@ import {
 
 interface Props {
     status: number;
+    unavailableItem?: string;
 }
 
 const props = defineProps<Props>();
+const page = usePage();
 const status = computed(() => props.status ?? 404);
 
 const title = computed(() => {
@@ -57,7 +59,13 @@ const back = () => {
     <LayoutMain>
         <Head :title="title" />
 
-        <div class="my-8 flex flex-col items-center justify-center space-y-6">
+        <div v-if="unavailableItem" class="my-8 border-2 border-[#382418] bg-black p-4 text-center">
+            <h1 class="text-lg font-bold">{{ unavailableItem }} isn't available in {{ page.props.market.world }}</h1>
+
+            <a :href="page.props.market.otherUrl ?? undefined" class="text-[#90c040] hover:underline">View in {{ page.props.market.world === 2005 ? 2004 : 2005 }} →</a>
+        </div>
+
+        <div v-else class="my-8 flex flex-col items-center justify-center space-y-6">
             <component :is="iconComponent" class="size-16 text-stone-500" />
 
             <div class="flex flex-col items-center justify-center space-y-2">

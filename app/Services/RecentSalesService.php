@@ -10,7 +10,7 @@ class RecentSalesService
 {
     public function fetch(int $page = 1): LengthAwarePaginator
     {
-        return Cache::tags('home_listings')->remember(
+        $sales = Cache::tags(Market::key('home_listings'))->remember(
             "recent_sales_page_{$page}",
             now()->addMinutes(5),
             fn () => Listing::query()
@@ -20,5 +20,7 @@ class RecentSalesService
                 ->orderBy('sold_at', 'desc')
                 ->paginate(20, ['*'], 'page', $page)
         );
+
+        return $sales->withPath(request()->url());
     }
 }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Data\Listing\ListingData;
 use App\Http\Traits\HandlesListingType;
 use App\Models\Listing;
+use App\Services\Market;
 use Illuminate\Http\Request;
 
 class ListingController
@@ -16,9 +17,9 @@ class ListingController
         $listingType = $this->getListingType($request);
         $since = $request->query('since');
 
-        $cacheKey = 'listings_api_' . $listingType->name . ($since ? '_since_' . $since : '');
+        $cacheKey = Market::key('listings_api_'.$listingType->name.($since ? '_since_'.$since : ''));
 
-        $listings = cache()->remember($cacheKey, 30, function () use ($listingType, $since) {
+        $listings = cache()->tags(Market::key('home_listings'))->remember($cacheKey, 30, function () use ($listingType, $since) {
             return Listing::active()
                 ->with('item', 'offers.items.item')
                 ->where('type', $listingType)

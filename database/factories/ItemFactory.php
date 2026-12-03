@@ -17,7 +17,7 @@ class ItemFactory extends Factory
         $name = $this->faker->unique()->words(2, true);
 
         return [
-            'game_id' => $this->faker->unique()->numberBetween(1, 100000),
+            'game_id' => $this->faker->unique()->numberBetween(2_000_000, 3_000_000),
             'name' => $name,
             'slug' => str_replace(' ', '_', $name),
             'cost' => $this->faker->numberBetween(1, 10000),

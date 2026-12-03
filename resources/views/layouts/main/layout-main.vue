@@ -67,7 +67,7 @@ onBeforeUnmount(() => {
 });
 
 const links = computed(() => [
-    { label: "Main Menu", href: "/" },
+    { label: "Main Menu", href: route("home") },
     { label: "Create Listing", href: route("listings.create") },
     ...(auth.value
         ? [{ label: "My Listings", href: route("listings.index") }]
@@ -222,6 +222,16 @@ const links = computed(() => [
                             <span v-if="index < links.length - 1">-</span>
                         </template>
                     </div>
+                </div>
+
+                <div
+                    v-if="page.props.market?.otherUrl"
+                    class="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1"
+                >
+                    <p class="font-bold">{{ page.props.market.world }} Market</p>
+                    <a :href="page.props.market.otherUrl" class="text-sm text-[#90c040] hover:underline">
+                        Switch to {{ page.props.market.world === 2005 ? 2004 : 2005 }} <span aria-hidden="true">→</span>
+                    </a>
                 </div>
 
                 <slot />

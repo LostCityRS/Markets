@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Services\Market;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Exists;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -17,6 +20,24 @@ class Item extends Model
     public $guarded = [];
 
     public $timestamps = false;
+
+    public function scopeForMarket(Builder $query, ?int $world = null): Builder
+    {
+        return $query->where('items.world', $world ?? Market::world());
+    }
+
+    public function resolveRouteBindingQuery($query, $value, $field = null)
+    {
+        return parent::resolveRouteBindingQuery($query, $value, $field)->forMarket();
+    }
+
+    public static function listableIdRule(): Exists
+    {
+        return Rule::exists('items', 'id')
+            ->where('world', Market::world())
+            ->where('is_active', true)
+            ->where('is_listable', true);
+    }
 
     /**
      * Scope to filter only active items.

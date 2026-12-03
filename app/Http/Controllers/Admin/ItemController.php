@@ -11,6 +11,7 @@ use App\Pages\Admin\ItemFiltersData;
 use App\Pages\Admin\ItemsEditPage;
 use App\Pages\Admin\ItemsIndexPage;
 use App\Services\FilterService;
+use App\Services\Market;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Spatie\LaravelData\PaginatedDataCollection;
@@ -29,7 +30,7 @@ class ItemController extends Controller
             'sort' => '-id',
         ];
 
-        $sessionKey = 'admin.items.index.filters';
+        $sessionKey = Market::key('admin.items.index.filters');
 
         $filters = FilterService::resolve(
             $request,
@@ -42,14 +43,14 @@ class ItemController extends Controller
 
         $allowedSorts = ['id', 'name', 'is_active', 'is_listable', 'created_at'];
 
-        $items = $this->applyFilterSort($request, Item::query(), $allowedSorts, defaultSort: '-id');
+        $items = $this->applyFilterSort($request, Item::forMarket(), $allowedSorts, defaultSort: '-id');
 
         if (! is_null($filters['search']) && $filters['search'] !== '') {
             $search = $filters['search'];
 
-            $items = $items->where('name', 'LIKE', '%' . $search . '%')
-                ->orWhere('slug', 'LIKE', '%' . str_replace(' ', '_', $search) . '%')
-                ->orWhere('search_aliases', 'LIKE', '%' . $search . '%');
+            $items->where(fn ($query) => $query->where('name', 'LIKE', '%'.$search.'%')
+                ->orWhere('slug', 'LIKE', '%'.str_replace(' ', '_', $search).'%')
+                ->orWhere('search_aliases', 'LIKE', '%'.$search.'%'));
         }
 
         if (! is_null($filters['is_active'])) {
@@ -85,7 +86,7 @@ class ItemController extends Controller
                 search_aliases: $item->search_aliases
             ),
         ))
-            ->baseRoute('admin.items.index');
+            ->baseRoute(Market::routeName('admin.items.index'));
     }
 
     public function update(AdminItemFormData $data, Item $item)

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Events\ListingEvent;
+use App\Services\Market;
 use ConsoleTVs\Profanity\Facades\Profanity;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -35,7 +36,10 @@ class Listing extends Model
     {
         parent::boot();
 
+        static::addGlobalScope('market', fn (Builder $query) => $query->where('listings.world', Market::world()));
+
         static::creating(function ($listing) {
+            $listing->world = Market::world();
             $listing->ip = request()->ip();
             $listing->user_id = Auth::id();
             $listing->filterProfanity();
@@ -120,12 +124,10 @@ class Listing extends Model
     {
         event(new ListingEvent($this));
 
-        Cache::tags('home_listings')->flush();
-        Cache::forget("item_{$this->item->id}_listings_{$this->type}");
+        Cache::tags(Market::key('home_listings', $this->world))->flush();
 
-        // If the listing was sold, flush the item's sold listings cache
         if ($this->sold_at) {
-            Cache::forget("item_{$this->item->id}_sold_listings");
+            Cache::tags(Market::key("item_sales_{$this->item_id}", $this->world))->flush();
         }
     }
 

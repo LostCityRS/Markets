@@ -73,6 +73,11 @@ class Banner extends Model
         return $query->whereDoesntHave('items');
     }
 
+    public function scopeForGameItem($query, int $gameId)
+    {
+        return $query->whereHas('items', fn ($items) => $items->where('game_id', $gameId));
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()

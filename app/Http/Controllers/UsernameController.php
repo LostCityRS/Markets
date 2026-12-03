@@ -22,7 +22,7 @@ class UsernameController
 
         $back = $request->query('back');
 
-        $is_banned = (bool) Username::where('username', $username)->first()?->user?->is_banned;
+        $is_banned = (bool) Username::forMarket()->where('username', $username)->first()?->user?->is_banned;
 
         return inertia('users/index/page', new UsersIndexPage(
             username: $username,
@@ -47,6 +47,8 @@ class UsernameController
                 return back()->success('Usernames updated from Lost City');
 
             } catch (\Exception $e) {
+                report($e);
+
                 return back()->error('An error occurred while updating your usernames');
             }
         } else {

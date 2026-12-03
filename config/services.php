@@ -43,6 +43,7 @@ return [
 
     'username_api' => [
         'url' => env('USERNAME_API_URL'),
+        'url_2005' => env('USERNAME_API_URL_2005'),
         'jwt_secret' => env('USERNAME_JWT_SECRET'),
     ],
 ];

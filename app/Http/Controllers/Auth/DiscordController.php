@@ -4,9 +4,8 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Models\Username;
+use App\Services\Market;
 use App\Services\UsernameService;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Socialite\Facades\Socialite;
 
@@ -14,11 +13,15 @@ class DiscordController extends Controller
 {
     public function redirectToDiscord()
     {
+        session(['market.login_world' => Market::world()]);
+
         return Socialite::driver('discord')->redirect();
     }
 
     public function handleDiscordCallback()
     {
+        $world = session()->pull('market.login_world') === 2005 && Market::hasSplit() ? 2005 : 2004;
+
         try {
             $discordUser = Socialite::driver('discord')->user();
 
@@ -40,15 +43,17 @@ class DiscordController extends Controller
             Auth::login($user, true);
 
             try {
-                UsernameService::updateUsernamesForUser($user);
+                UsernameService::updateUsernamesForUser($user, $world);
             } catch (\Exception $e) {
-                return to_route('listings.index')->error('An error occurred while updating your usernames');
+                report($e);
+
+                return to_route(Market::routeName('listings.index', $world))->error('An error occurred while updating your usernames');
             }
 
-            return to_route('listings.index')->success('You have successfully logged in');
+            return to_route(Market::routeName('listings.index', $world))->success('You have successfully logged in');
 
         } catch (\Exception $e) {
-            return to_route('login')->error('An error occurred while logging in with Discord');
+            return to_route(Market::routeName('login', $world))->error('An error occurred while logging in with Discord');
         }
     }
 }

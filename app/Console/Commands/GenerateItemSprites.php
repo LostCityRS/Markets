@@ -33,7 +33,7 @@ class GenerateItemSprites extends Command
 
         $imageManager = new ImageManager(new ImagickDriver());
 
-        $items = Item::all();
+        $items = Item::forMarket(2004)->where('is_set', false)->get();
 
         foreach ($items as $item) {
             $index = $item->game_id;

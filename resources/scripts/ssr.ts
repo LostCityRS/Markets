@@ -8,6 +8,7 @@ import { Page } from "@inertiajs/core";
 import { resolvePageComponent } from "laravel-vite-plugin/inertia-helpers";
 import { trail } from "momentum-trail";
 import routes from "./routes/routes.json";
+import { marketRoutes } from "./routes/market";
 
 const appName = "Lost City Market";
 
@@ -26,7 +27,7 @@ createServer((page: Page) =>
             return createSSRApp({ render: () => h(App, props) })
                 .use(plugin)
                 .use(trail, {
-                    routes,
+                    routes: marketRoutes(routes, page.url),
                     absolute: false,
                     url: props.initialPage.url,
                 });

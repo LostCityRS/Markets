@@ -17,6 +17,13 @@ watch(
 const listingTypes = computed((): Enums.ListingType[] => ["buy", "sell"]);
 
 const auth = useAuth();
+const market = usePage().props.market;
+const listingChannel = `listings.${market.world}`;
+const firstSharedSale = computed(() => {
+    if (!market.splitAt) return -1;
+    const splitAt = Date.parse(market.splitAt);
+    return props.soldListings.data.findIndex((listing) => listing.soldAt && Date.parse(listing.soldAt) < splitAt);
+});
 const form = useForm({
     ...props.listingForm,
 });
@@ -29,7 +36,7 @@ onMounted(() => {
         return;
     }
 
-    const channel = window.Echo.channel("listings");
+    const channel = window.Echo.channel(listingChannel);
 
     channel.listen("ListingEvent", (listingEvent: Data.Listing.ListingData) => {
         if (auth) {
@@ -98,7 +105,7 @@ onUnmounted(() => {
         return;
     }
 
-    window.Echo.leaveChannel("listings");
+    window.Echo.leaveChannel(listingChannel);
 });
 </script>
 
@@ -308,16 +315,18 @@ onUnmounted(() => {
 
             <ListingTable class="border-zinc-900 bg-zinc-950">
                 <template #header>
-                    <h2 class="text-lg font-bold">Recently Sold:</h2>
+                    <h2 class="text-lg font-bold">Recently Sold<span v-if="market.splitAt"> · {{ market.world }}</span></h2>
                 </template>
 
                 <EmptyTableRow v-if="!soldListings.data.length" />
 
-                <ListingTableRow
-                    v-for="l in soldListings.data"
-                    :key="l.id"
-                    :listing="l"
-                >
+                <template v-for="(l, index) in soldListings.data" :key="l.id">
+                    <tr v-if="index === firstSharedSale">
+                        <td colspan="5" class="border-y border-[#382418] px-2 py-1 text-sm text-stone-300">
+                            Before the split · Shared history
+                        </td>
+                    </tr>
+                    <ListingTableRow :listing="l">
                     <template #default="{ listing }">
                         <PriceTableData :listing="listing" />
 
@@ -330,9 +339,10 @@ onUnmounted(() => {
 
                         <NoteTableData :listing="listing" />
 
-                        <ActionTableData :listing="listing" />
+                        <ActionTableData v-if="market.world === 2004 || firstSharedSale < 0 || index < firstSharedSale" :listing="listing" />
                     </template>
-                </ListingTableRow>
+                    </ListingTableRow>
+                </template>
             </ListingTable>
 
             <Pagination :data="soldListings" />

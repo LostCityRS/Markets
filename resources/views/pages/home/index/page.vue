@@ -14,6 +14,7 @@ import {
 
 const props = defineProps<Pages.HomeIndexPage>();
 const auth = useAuth();
+const listingChannel = `listings.${usePage().props.market.world}`;
 
 const showBanNotice = ref(auth.value?.is_banned ?? false);
 
@@ -44,7 +45,7 @@ onMounted(() => {
         return;
     }
 
-    const channel = window.Echo.channel("listings");
+    const channel = window.Echo.channel(listingChannel);
 
     channel.listen("ListingEvent", (listingEvent: Data.Listing.ListingData) => {
         if (auth) {
@@ -124,7 +125,7 @@ onUnmounted(() => {
         return;
     }
 
-    window.Echo.leaveChannel("listings");
+    window.Echo.leaveChannel(listingChannel);
 });
 </script>
 

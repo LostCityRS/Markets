@@ -15,6 +15,7 @@ use App\Pages\ListingsCreatePage;
 use App\Pages\ListingsDeletePage;
 use App\Pages\ListingsEditPage;
 use App\Pages\ListingsIndexPage;
+use App\Services\Market;
 use App\Services\UsernameService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
@@ -51,9 +52,11 @@ class ListingController
 
     public function create()
     {
+        $this->authorize('create', Listing::class);
+
         $latestUsername = $this->user->listings()->latest()->value('username');
 
-        $coins = Item::where('game_id', 995)->first();
+        $coins = Item::forMarket()->where('game_id', 995)->firstOrFail();
 
         return inertia('listings/create/page', new ListingsCreatePage(
             listingForm: new ListingFormData(
@@ -85,20 +88,18 @@ class ListingController
         ));
     }
 
-    public function store(ListingFormData $data, Request $request)
+    public function store(ListingFormData $data)
     {
-        return DB::transaction(function () use ($data) {
-            $listingData = collect($data->toArray())
-                ->except(['item', 'usernames', 'offers'])
-                ->toArray();
+        $this->authorize('create', Listing::class);
 
-            $listing = Listing::create($listingData);
+        return DB::transaction(function () use ($data) {
+            $listing = Listing::create($data->getListingData());
 
             $this->syncOffers($listing, $data->offers);
 
-            $item = Item::findOrFail($data->item_id);
+            $item = Item::forMarket()->findOrFail($data->item_id);
 
-            return to_route('items.show', $item->slug)
+            return to_route(Market::routeName('items.show'), $item->slug)
                 ->success('The listing has been created and will expire in 24 hours');
         });
     }
@@ -110,7 +111,7 @@ class ListingController
         $listing->load('item', 'offers.items.item');
 
         $usernames = User::find($listing->user_id)
-            ->usernames
+            ->usernames()->forMarket()
             ->pluck('username')
             ->toArray();
 
@@ -120,7 +121,7 @@ class ListingController
         } elseif (! is_null($listing->price)) {
             // Legacy listing with a price but no offers: synthesize a coin offer
 
-            $coins = Item::where('game_id', 995)->first();
+            $coins = Item::forMarket()->where('game_id', 995)->firstOrFail();
 
             $offerItems = ListingOfferItemData::collect([
                 new ListingOfferItemData(
@@ -156,7 +157,7 @@ class ListingController
                 offers: $offersData,
                 usernames: $usernames,
             ),
-        ))->baseRoute('listings.index');
+        ))->baseRoute(Market::routeName('listings.index'));
     }
 
     public function update(ListingFormData $data, Listing $listing)
@@ -188,13 +189,13 @@ class ListingController
     {
         $this->authorize('delete', $listing);
 
-        $redirect = $request->query('redirect', route('listings.index'));
+        $redirect = $request->query('redirect', route(Market::routeName('listings.index')));
 
         return Inertia::modal('listings/delete/page', new ListingsDeletePage(
             listing: ListingData::from($listing->load('item', 'offers.items.item')),
             redirect: $redirect,
         ))
-            ->baseRoute('listings.index');
+            ->baseRoute(Market::routeName('listings.index'));
     }
 
     public function destroy(Listing $listing, Request $request)
@@ -207,7 +208,7 @@ class ListingController
 
         return $back
             ? redirect()->to($back)->success('The listing has been permanently deleted.')
-            : redirect()->route('listings.index')->success('The listing has been permanently deleted.');
+            : redirect()->route(Market::routeName('listings.index'))->success('The listing has been permanently deleted.');
     }
 
     /**

@@ -3,10 +3,10 @@
 namespace App\Data\Listing;
 
 use App\Enums\ListingType;
+use App\Models\Item;
 use App\Models\Listing;
 use App\Models\Username;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\Rule;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\DataCollection;
 
@@ -38,12 +38,12 @@ class ListingFormData extends Data
                         return;
                     }
 
-                    if (! in_array($value, Auth::user()->usernames->pluck('username')->toArray())) {
+                    if (! Auth::user()->usernames()->forMarket()->where('username', $value)->exists()) {
                         $fail('The selected username is invalid.');
                     }
                 },
                 function ($attribute, $value, $fail) {
-                    $user = Username::where('username', $value)->first()?->user;
+                    $user = Username::forMarket()->where('username', $value)->first()?->user;
 
                     if ($user && $user->is_banned) {
                         $fail('You\'re banned.');
@@ -51,7 +51,7 @@ class ListingFormData extends Data
                 },
             ],
             'notes' => ['nullable', 'string'],
-            'item_id' => ['required', 'integer', Rule::exists('items', 'id')->where('is_active', true)],
+            'item_id' => ['required', 'integer', Item::listableIdRule()],
             'offers' => ['required', 'array', 'min:1', 'max:3'],
 
             // Each offer
@@ -78,7 +78,7 @@ class ListingFormData extends Data
             'offers.*.items.*.item_id' => [
                 'required',
                 'integer',
-                Rule::exists('items', 'id')->where('is_active', true),
+                Item::listableIdRule(),
             ],
 
             'offers.*.items.*.quantity' => [

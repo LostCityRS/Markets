@@ -13,11 +13,18 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{ (event: "success"): void }>();
+const page = usePage();
+
+const newOffer = (): Data.Listing.ListingOfferData => ({
+    id: null,
+    listingId: null,
+    title: "For each item:",
+    items: [],
+});
 
 const form = useForm({
     ...props.listingForm,
-    // Ensure we always have at least one offer array
-    offers: props.listingForm.offers?.length ? props.listingForm.offers : [[]],
+    offers: props.listingForm.offers.length ? props.listingForm.offers : [newOffer()],
 });
 
 const listingTypes = computed((): Enums.ListingType[] => ["buy", "sell"]);
@@ -32,25 +39,13 @@ const setItem = (item: Data.Item.ItemData) => {
 // Track last added offer index to auto-open its ItemSelect in the child
 const lastAutoOpenIndex = ref<number | null>(null);
 const addOffer = () => {
-    if (!Array.isArray(form.offers)) form.offers = [];
-    form.offers.push({
-        id: null,
-        listingId: null,
-        title: "For each item:",
-        items: [],
-    });
+    form.offers.push(newOffer());
     lastAutoOpenIndex.value = form.offers.length - 1;
     nextTick(() => (lastAutoOpenIndex.value = null));
 };
 const removeOffer = (offerIndex: number) => {
     form.offers.splice(offerIndex, 1);
-    if (form.offers.length === 0)
-        form.offers.push({
-            id: null,
-            listingId: null,
-            title: "For each item:",
-            items: [],
-        });
+    if (form.offers.length === 0) form.offers.push(newOffer());
 };
 
 watch(
@@ -274,7 +269,7 @@ const submit = () => {
                         type="submit"
                         class="w-fit rounded-sm bg-green-800 px-3 py-1 text-white hover:bg-green-700"
                     >
-                        Submit
+                        {{ page.props.market.splitAt && props.submitMethod === "post" ? `Post in ${page.props.market.world}` : "Submit" }}
                     </button>
                 </slot>
             </div>

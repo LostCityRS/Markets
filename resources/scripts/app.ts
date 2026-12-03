@@ -8,6 +8,7 @@ import { trail } from "momentum-trail";
 import Toast from "vue-toastification";
 import { notifications } from "./plugins/notifications";
 import routes from "./routes/routes.json";
+import { marketRoutes } from "./routes/market";
 import Echo from "laravel-echo";
 import Pusher from "pusher-js";
 
@@ -49,7 +50,7 @@ createInertiaApp({
             .use(plugin)
             .use(Toast)
             .use(notifications)
-            .use(trail, { routes, absolute: false })
+            .use(trail, { routes: marketRoutes(routes, props.initialPage.url), absolute: false })
             .mount(el);
     },
 });

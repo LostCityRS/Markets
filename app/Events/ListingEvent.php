@@ -16,8 +16,11 @@ class ListingEvent implements ShouldBroadcast
 
     public $listing;
 
+    private int $world;
+
     public function __construct(Listing $listing)
     {
+        $this->world = $listing->world;
         // Ensure that the date properties are DateTime objects
         foreach (['updated_at', 'sold_at', 'deleted_at', 'paused_at'] as $dateField) {
             if (! empty($listing->{$dateField}) && is_string($listing->{$dateField})) {
@@ -34,7 +37,7 @@ class ListingEvent implements ShouldBroadcast
 
     public function broadcastOn()
     {
-        return new Channel('listings');
+        return new Channel('listings.'.$this->world);
     }
 
     public function broadcastWith()

@@ -24,15 +24,18 @@ use App\Http\Middleware\AuthorizeAdmin;
 use App\Http\Middleware\LocalOnly;
 use App\Http\Middleware\StoreBackgroundUrl;
 use App\Models\User;
+use App\Services\Market;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
+$routes = function (): void {
 Route::get('/', HomeController::class)->name('home');
 
 Route::get('/sales', RecentSalesController::class)->name('sales.index');
 
 Route::middleware('auth')->group(function () {
     Route::resource('listings', ListingController::class)
+        ->except(['show'])
         ->names('listings');
 
     Route::get('listings/{listing}/delete', [ListingController::class, 'delete'])
@@ -104,9 +107,6 @@ Route::get('users/{username:username}', [UsernameController::class, 'show'])
 Route::get('/auth/discord', [DiscordController::class, 'redirectToDiscord'])
     ->name('auth.discord');
 
-Route::get('/auth/discord/callback', [DiscordController::class, 'handleDiscordCallback'])
-    ->name('auth.discord.callback');
-
 Route::get('login', [LoginController::class, 'index'])
     ->name('login');
 
@@ -135,5 +135,14 @@ Route::get('/dev/login', function () {
     $user = User::where('name', 'root')->first();
     Auth::login($user, true);
 
-    return redirect(route('home'));
+    return to_route(Market::routeName('home'));
 })->name('dev.login')->middleware(LocalOnly::class);
+};
+
+$routes();
+foreach (Market::YEARS as $world) {
+    Route::prefix((string) $world)->name("market.$world.")->group($routes);
+}
+
+Route::get('/auth/discord/callback', [DiscordController::class, 'handleDiscordCallback'])
+    ->name('auth.discord.callback');

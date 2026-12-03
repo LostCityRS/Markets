@@ -7,7 +7,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        (new ItemSetsSeeder)->run();
+        (new ItemSetsSeeder)->run(legacySchema: true);
     }
 
     public function down(): void

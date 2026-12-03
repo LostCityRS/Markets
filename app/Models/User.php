@@ -70,6 +70,7 @@ class User extends Authenticatable implements JWTSubject
     public function favorites(): BelongsToMany
     {
         return $this->belongsToMany(Item::class)
+            ->forMarket()
             ->withTimestamps();
     }
 

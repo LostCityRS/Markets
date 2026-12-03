@@ -19,7 +19,7 @@ class ItemSetsSeeder extends Seeder
      * icon_url is the OSRS wiki image URL (PNG). On seed we download it to
      * /public/img/items/{slug}.webp so existing image paths just work.
      */
-    public function run(): void
+    public function run(bool $legacySchema = false): void
     {
         $sets = [
             // Dragonhide armour (body + chaps + vambraces — 2004-era RSC sets)
@@ -178,9 +178,10 @@ class ItemSetsSeeder extends Seeder
             ],
         ];
 
-        DB::transaction(function () use ($sets) {
+        DB::transaction(function () use ($sets, $legacySchema) {
+            $catalog = fn () => Item::query()->when(! $legacySchema, fn ($query) => $query->forMarket(2004));
             foreach ($sets as $s) {
-                $components = Item::whereIn('slug', $s['components'])->get()->keyBy('slug');
+                $components = $catalog()->whereIn('slug', $s['components'])->get()->keyBy('slug');
                 $missing = array_diff($s['components'], $components->keys()->all());
 
                 if (! empty($missing)) {
@@ -189,7 +190,7 @@ class ItemSetsSeeder extends Seeder
                     continue;
                 }
 
-                $set = Item::updateOrCreate(
+                $set = $catalog()->updateOrCreate(
                     ['game_id' => $s['game_id']],
                     [
                         'slug' => $s['slug'],

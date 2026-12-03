@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Data\Item\ItemData;
 use App\Data\Listing\ListingData;
 use App\Http\Traits\HandlesListingType;
+use App\Models\Banner;
 use App\Models\Item;
 use Illuminate\Http\Request;
 use Spatie\LaravelData\PaginatedDataCollection;
@@ -21,14 +22,9 @@ class ItemController
             return response()->json([]);
         }
 
-        $items = Item::active()
+        $items = Item::forMarket()->active()
             ->when(! $request->query('include_unlisted', false), function ($query) {
                 $query->listable();
-            })
-            ->when($request->query('include_banners', false), function ($query) {
-                $query->with(['banners' => function ($q) {
-                    $q->active();
-                }]);
             })
             ->where(function ($q) use ($search) {
                 $q->where('name', 'LIKE', '%' . $search . '%')
@@ -39,11 +35,17 @@ class ItemController
             ->limit(5)
             ->get();
 
+        if ($request->boolean('include_banners')) {
+            $items->each(fn (Item $item) => $item->setRelation('banners', Banner::active()->forGameItem($item->game_id)->get()));
+        }
+
         return response()->json(ItemData::collect($items));
     }
 
     public function show(Request $request, Item $item)
     {
+        abort_unless($item->is_active && $item->is_listable, 404);
+
         $listingType = $this->getListingType($request);
 
         $listings = $item->listings()
