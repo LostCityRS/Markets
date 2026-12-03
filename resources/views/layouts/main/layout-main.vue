@@ -44,6 +44,7 @@ const updateChainLinks = () => {
         for (let i = 0; i < count; i++) {
             const img = document.createElement("img");
             img.src = chainImage;
+            img.alt = "";
             img.classList.add("w-[41px]", "h-[20px]", "flex-1");
             container.appendChild(img);
         }
@@ -92,24 +93,33 @@ const links = computed(() => [
 <template>
     <div class="mx-auto max-w-4xl">
         <div class="flex w-full">
-            <img class="h-[43px] w-[62px]" src="@/img/assets/edge_a.jpg" />
+            <img
+                class="market-top-left h-[43px] w-[62px]"
+                src="@/img/assets/edge_a.jpg"
+                alt=""
+            />
 
             <div
                 ref="topLeftChainContainer"
-                class="mt-[5px] flex grow justify-center"
+                class="market-top-chain mt-[5px] flex grow justify-center"
             ></div>
 
             <img
-                class="h-[30px] w-[164px]"
+                class="market-top-ornament h-[30px] w-[164px]"
                 src="@/img/assets/edge_middle.jpg"
+                alt=""
             />
 
             <div
                 ref="topRightChainContainer"
-                class="mt-[5px] flex grow justify-center"
+                class="market-top-chain mt-[5px] flex grow justify-center"
             ></div>
 
-            <img class="h-[43px] w-[62px]" src="@/img/assets/edge_d.jpg" />
+            <img
+                class="market-top-right h-[43px] w-[62px]"
+                src="@/img/assets/edge_d.jpg"
+                alt=""
+            />
         </div>
 
         <div class="relative flex w-full">
@@ -256,7 +266,11 @@ const links = computed(() => [
         </div>
 
         <div class="flex w-full items-end">
-            <img class="h-[77px] w-[100px]" src="@/img/assets/edge_g2.jpg" />
+            <img
+                class="market-bottom-left h-[77px] w-[100px]"
+                src="@/img/assets/edge_g2.jpg"
+                alt=""
+            />
 
             <div
                 ref="bottomLeftChainContainer"
@@ -273,7 +287,11 @@ const links = computed(() => [
                 class="mb-[15px] flex grow justify-center"
             ></div>
 
-            <img class="h-[77px] w-[100px]" src="@/img/assets/edge_h2.jpg" />
+            <img
+                class="market-bottom-right h-[77px] w-[100px]"
+                src="@/img/assets/edge_h2.jpg"
+                alt=""
+            />
         </div>
 
         <Modal />

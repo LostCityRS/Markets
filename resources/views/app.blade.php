@@ -17,7 +17,7 @@
     @inertiaHead
 </head>
 
-<body class="font-sans antialiased selection:bg-brand bg-black text-white">
+<body @class(['font-sans antialiased selection:bg-brand bg-black text-white', 'market-winter' => now('UTC')->format('Y-m') === '2026-12'])>
     @inertia
 </body>
 

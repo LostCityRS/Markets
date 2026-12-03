@@ -1,3 +1,27 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+.market-winter .market-top-chain img {
+    content: url("../img/winter/chain.webp");
+}
+
+.market-winter .market-top-ornament {
+    content: url("../img/winter/ornament.webp");
+}
+
+.market-winter .market-top-left {
+    content: url("../img/winter/top-left.webp");
+}
+
+.market-winter .market-top-right {
+    content: url("../img/winter/top-right.webp");
+}
+
+.market-winter .market-bottom-left {
+    content: url("../img/winter/snowman-left.webp");
+}
+
+.market-winter .market-bottom-right {
+    content: url("../img/winter/snowman-right.webp");
+}
