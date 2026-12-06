@@ -12,7 +12,7 @@ class Username extends Model
 {
     use HasFactory, LogsActivity;
 
-    protected $fillable = ['user_id', 'username'];
+    protected $fillable = ['user_id', 'username', 'email'];
 
     public function user(): BelongsTo
     {

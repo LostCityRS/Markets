@@ -39,17 +39,35 @@ const auth = useAuth();
                 </h2>
 
                 <div class="flex flex-col gap-3">
-                    <ul v-if="usernames.length" class="">
-                        <li
-                            v-for="username in usernames"
-                            :key="username"
-                            class="whitespace-pre text-stone-300"
-                        >
-                            {{ toDisplayName(username) }}
-                        </li>
-                    </ul>
+                    <p class="text-sm text-stone-400">
+                        Lost City accounts are matched by email. We check every
+                        email Discord has given us for your account.
+                    </p>
 
-                    <span v-else class="text-stone-400">None</span>
+                    <div
+                        v-for="item in emails"
+                        :key="item.email"
+                        class="flex flex-col gap-1"
+                    >
+                        <p class="text-sm text-stone-400">
+                            {{ item.email }}
+                            <span v-if="item.is_current">(current Discord email)</span>
+                        </p>
+
+                        <ul v-if="item.usernames.length">
+                            <li
+                                v-for="username in item.usernames"
+                                :key="username"
+                                class="whitespace-pre text-stone-300"
+                            >
+                                {{ toDisplayName(username) }}
+                            </li>
+                        </ul>
+
+                        <span v-else class="text-stone-500"
+                            >No Lost City accounts found</span
+                        >
+                    </div>
 
                     <hr class="border-stone-700" />
 

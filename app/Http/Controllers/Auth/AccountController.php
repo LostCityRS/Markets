@@ -15,6 +15,11 @@ class AccountController
             register_date: $request->user()->created_at,
             listing_count: $request->user()->listings()->count(),
             usernames: UsernameService::getAuthenticatedUsernames(),
+            emails: $request->user()->emails()->orderBy('id')->pluck('email')->map(fn ($email) => [
+                'email' => $email,
+                'is_current' => $email === $request->user()->email,
+                'usernames' => $request->user()->usernames()->where('email', $email)->pluck('username')->all(),
+            ])->all(),
         ));
     }
 }
