@@ -65,6 +65,11 @@ class Stage2005Catalog extends Command
         $publishedBySlug = $published->keyBy('slug');
         $rows = $rows->map(function (array $row) use ($legacy, $published, $publishedBySlug) {
             $id = (int) $row['id'];
+            $base = $legacy->get($id);
+            // Live batta URLs predate the '+' in the packed object names.
+            if ($base && $base->slug === str_replace('+', '_', $row['debugname'])) {
+                $row['debugname'] = $base->slug;
+            }
             if ($published->has($id) && $published[$id]->slug !== $row['debugname']) {
                 throw new RuntimeException("2005 item $id changed slug; handle the existing links explicitly.");
             }
@@ -72,7 +77,6 @@ class Stage2005Catalog extends Command
             if ($existingSlug && $existingSlug->game_id !== $id) {
                 throw new RuntimeException("2005 slug {$row['debugname']} is already assigned to a different ID.");
             }
-            $base = $legacy->get($id);
             if ($row['tradeable'] && ! is_file(public_path("img/items/{$row['debugname']}.webp"))) {
                 throw new RuntimeException("Missing icon for 2005 item $id ({$row['debugname']}).");
             }

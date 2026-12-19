@@ -81,10 +81,14 @@ it('isolates search, API list caches, and direct listing lookups', function () {
 
 it('stages the release catalog without changing 2004 and accepts coins only as payment', function () {
     Item::forMarket(2004)->whereIn('game_id', [995, 3209])->update(['is_listable' => false]);
+    Item::forMarket(2004)->where('game_id', 2259)->update(['slug' => 'cheese_tom_batta']);
+    marketItem(2004, ['game_id' => 2884, 'slug' => 'chompy_bird_obj']);
     $legacy = fn () => DB::table('items')->where('world', 2004)->orderBy('id')->get()->toJson();
     $before = $legacy();
     $this->artisan('market:stage-2005')->assertSuccessful();
     expect($legacy())->toBe($before);
+    $this->assertDatabaseHas('items', ['world' => 2005, 'game_id' => 2884, 'is_listable' => false]);
+    $this->assertDatabaseHas('items', ['world' => 2005, 'game_id' => 2259, 'slug' => 'cheese_tom_batta']);
 
     $new = Item::forMarket(2005)->active()->listable()->whereBetween('game_id', [3894, 4088])
         ->orderBy('game_id')->pluck('slug')->all();

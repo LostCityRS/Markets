@@ -1776,6 +1776,7 @@
 {"id":2880,"debugname":"ruined_chompy","name":"Ruined chompy","cost":1,"desc":"It's really burnt.","tradeable":true},
 {"id":2882,"debugname":"cooked_s_chompy","name":"Seasoned chompy","cost":10,"desc":"It has been deliciously seasoned to taste wonderful for ogres.","tradeable":false},
 {"id":2883,"debugname":"ogre_bow","name":"Ogre bow","cost":500,"desc":"More powerful than a normal bow, useful against large game birds.","tradeable":false},
+{"id":2884,"debugname":"chompy_bird_obj","name":"Chompy bird obj","cost":1,"desc":null,"tradeable":false},
 {"id":2886,"debugname":"elemental_workshop_shield_book","name":"Battered book","cost":10,"desc":"A very thickly bound book.","tradeable":false},
 {"id":2887,"debugname":"elemental_workshop_key","name":"Battered key","cost":1,"desc":"An old battered key.","tradeable":false},
 {"id":2888,"debugname":"elemental_workshop_lava_bowl","name":"A stone bowl","cost":1,"desc":"This is an empty stone bowl.","tradeable":false},
