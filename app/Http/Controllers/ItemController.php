@@ -68,24 +68,10 @@ class ItemController
         $salesPage = cache()->tags(Market::key("item_sales_{$item->id}"))->remember(
             "sold_page_{$item->id}_$page:".$splitAt?->getTimestamp(),
             now()->addMinutes(30),
-            function () use ($item, $page, $splitAt) {
-                $sales = Listing::query()->where('item_id', $item->id);
-
-                if ($splitAt) {
-                    $legacyItem = Item::forMarket(2004)->where('game_id', $item->game_id)->select('items.id');
-                    $sales = Listing::withoutGlobalScope('market')->where(function ($query) use ($item, $legacyItem, $splitAt) {
-                        $query->where(fn ($current) => $current->where('world', 2005)->where('item_id', $item->id))
-                            ->orWhere(fn ($legacy) => $legacy->where('world', 2004)
-                                ->whereIn('item_id', $legacyItem)
-                                ->where('sold_at', '<', $splitAt));
-                    });
-                }
-
-                return $sales->with('offers.items.item')
-                    ->whereNotNull('sold_at')
-                    ->orderByDesc('sold_at')
-                    ->paginate(perPage: 10, pageName: 'sold_page', page: $page);
-            }
+            fn () => Listing::salesHistory()
+                ->whereIn('item_id', Item::where('game_id', $item->game_id)->select('id'))
+                ->with('offers.items.item')
+                ->paginate(perPage: 10, pageName: 'sold_page', page: $page)
         );
 
         return $salesPage->withPath(request()->url())->withQueryString();

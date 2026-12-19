@@ -125,7 +125,7 @@ it('stages the release catalog without changing 2004 and accepts coins only as p
     }
 });
 
-it('shares only pre-split sales while keeping open listings local', function () {
+it('shares only pre-split sales while keeping later listings local', function () {
     open2005Market();
     $old = Item::forMarket(2004)->where('slug', 'shark')->firstOrFail();
     marketItem(2005, ['game_id' => 995, 'slug' => 'coins']);
@@ -136,6 +136,10 @@ it('shares only pre-split sales while keeping open listings local', function () 
     $oldActive = marketListing($old);
     $newActive = marketListing($new);
 
+    $this->get('/2005/sales')->assertInertia(fn (Assert $page) => $page
+        ->has('listings.data', 2)->where('listings.data.0.id', $newNewSale)->where('listings.data.1.id', $shared));
+    $this->get('/2004/sales')->assertInertia(fn (Assert $page) => $page
+        ->has('listings.data', 2)->where('listings.data.0.id', $newOldSale)->where('listings.data.1.id', $shared));
     $this->get('/2005/items/shark?type=sell')->assertInertia(fn (Assert $page) => $page
         ->has('listings.data', 1)->where('listings.data.0.id', $newActive)
         ->has('soldListings.data', 2)->where('soldListings.data.0.id', $newNewSale)->where('soldListings.data.1.id', $shared));

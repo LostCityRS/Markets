@@ -87,9 +87,19 @@ class Listing extends Model
             ->orderBy('updated_at', 'desc');
     }
 
-    /**
-     * Scope to filter listings where updated_at is older than a day but younger than 2 days.
-     */
+    public function scopeSalesHistory(Builder $query): Builder
+    {
+        $query->whereNotNull('sold_at');
+        if (Market::world() === 2005) {
+            $query->withoutGlobalScope('market')->where(function ($sales) {
+                $sales->where('world', 2005)
+                    ->orWhere(fn ($legacy) => $legacy->where('world', 2004)->where('sold_at', '<', Market::splitAt()));
+            });
+        }
+
+        return $query->orderByDesc('sold_at')->orderByDesc('id');
+    }
+
     public function scopeExpired(Builder $query): Builder
     {
         return $query

@@ -13,11 +13,9 @@ class RecentSalesService
         $sales = Cache::tags(Market::key('home_listings'))->remember(
             "recent_sales_page_{$page}",
             now()->addMinutes(5),
-            fn () => Listing::query()
+            fn () => Listing::salesHistory()
                 ->with('item', 'offers.items.item')
-                ->whereNotNull('sold_at')
-                ->where('sold_at', '>=', now()->subDays(1))
-                ->orderBy('sold_at', 'desc')
+                ->where('sold_at', '>=', now()->subDay())
                 ->paginate(20, ['*'], 'page', $page)
         );
 
