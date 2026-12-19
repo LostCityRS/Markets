@@ -16,7 +16,7 @@ const auth = useAuth();
             You are successfully logged in with Discord, but you have no Lost
             City accounts imported. You will not be able to post listings until
             your Lost City accounts are imported. The issue may be due to one of
-            two reasons:
+            these reasons:
         </p>
 
         <hr class="border-red-700" />
@@ -29,6 +29,16 @@ const auth = useAuth();
                     :href="route('docs.adopt')"
                     class="text-[#90c040] hover:underline"
                     >clicking here</Link
+                >.
+            </li>
+
+            <li>
+                Your Lost City account is under a different email than your
+                Discord one. Check the emails listed on your
+                <Link
+                    :href="route('account')"
+                    class="text-[#90c040] hover:underline"
+                    >account page</Link
                 >.
             </li>
 

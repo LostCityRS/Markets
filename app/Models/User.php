@@ -62,6 +62,11 @@ class User extends Authenticatable implements JWTSubject
         return $this->hasMany(Username::class);
     }
 
+    public function emails(): HasMany
+    {
+        return $this->hasMany(UserEmail::class);
+    }
+
     public function listings(): HasMany
     {
         return $this->hasMany(Listing::class);

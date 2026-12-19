@@ -11,6 +11,7 @@ class AccountIndexPage extends Data
         public string $name,
         public DateTime $register_date,
         public int $listing_count,
-        public array $usernames
+        public array $usernames,
+        public array $emails,
     ) {}
 }

@@ -14,7 +14,7 @@ class Username extends Model
 {
     use HasFactory, LogsActivity;
 
-    protected $fillable = ['user_id', 'username', 'world'];
+    protected $fillable = ['user_id', 'username', 'world', 'email'];
 
     public function scopeForMarket(Builder $query, ?int $world = null): Builder
     {

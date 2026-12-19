@@ -3,6 +3,7 @@
 use App\Models\Item;
 use App\Models\Listing;
 use App\Models\User;
+use App\Models\UserEmail;
 use App\Models\Username;
 use App\Services\UsernameService;
 use Illuminate\Support\Facades\Http;
@@ -73,4 +74,38 @@ it('reassigns listings to the user when their username is claimed', function () 
 
     expect($listing->fresh()->user_id)->toBe($newOwner->id);
     expect($listing->fresh()->username)->toBe('bigbadeth');
+});
+
+it('fetches usernames for every email Discord has reported and records the source email', function () {
+    $user = User::factory()->create(['email' => 'new@example.com']);
+    UserEmail::create(['user_id' => $user->id, 'email' => 'old@example.com']);
+
+    Http::fake(fn ($request) => Http::response([
+        'usernames' => match ($request['email']) {
+            'old@example.com' => ['godric'],
+            default => [],
+        },
+    ], 200));
+
+    UsernameService::updateUsernamesForUser($user);
+
+    $this->assertDatabaseHas('usernames', [
+        'username' => 'godric',
+        'user_id' => $user->id,
+        'email' => 'old@example.com',
+    ]);
+});
+
+it('keeps existing usernames when any email lookup fails', function () {
+    $user = User::factory()->create(['email' => 'new@example.com']);
+    UserEmail::create(['user_id' => $user->id, 'email' => 'old@example.com']);
+    Username::create(['user_id' => $user->id, 'username' => 'godric', 'email' => 'old@example.com']);
+
+    Http::fake(fn ($request) => $request['email'] === 'old@example.com'
+        ? Http::response(['usernames' => ['godric']], 200)
+        : Http::response([], 500));
+
+    expect(fn () => UsernameService::updateUsernamesForUser($user))->toThrow(Exception::class);
+
+    $this->assertDatabaseHas('usernames', ['username' => 'godric', 'user_id' => $user->id]);
 });

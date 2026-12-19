@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Listing;
 use App\Models\User;
+use App\Models\UserEmail;
 use App\Models\Username;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -22,20 +23,33 @@ class UsernameService
             throw new LogicException("Character verification URL is not configured for $world.");
         }
 
-        $response = Http::withToken(JWTAuth::fromUser($user))
-            ->get($url, ['email' => $user->email])
-            ->throw();
-        $usernames = Validator::make(['usernames' => $response->json('usernames')], [
-            'usernames' => ['present', 'array', 'list'],
-            'usernames.*' => ['required', 'string', 'max:12', 'regex:/^(?! )[A-Za-z0-9 _]+(?<! )$/'],
-        ])->validate()['usernames'];
+        UserEmail::firstOrCreate(['user_id' => $user->id, 'email' => $user->email]);
+        $token = JWTAuth::fromUser($user);
+        $emailByUsername = [];
 
-        DB::transaction(function () use ($user, $world, $usernames) {
-            Username::forMarket($world)->where('user_id', $user->id)
-                ->whereNotIn('username', $usernames)->delete();
+        // Fetch every email before writing so one failed lookup cannot erase other characters.
+        foreach ($user->emails()->pluck('email') as $email) {
+            $response = Http::withToken($token)->get($url, ['email' => $email])->throw();
+            $usernames = Validator::make(['usernames' => $response->json('usernames')], [
+                'usernames' => ['present', 'array', 'list'],
+                'usernames.*' => ['required', 'string', 'max:12', 'regex:/^(?! )[A-Za-z0-9 _]+(?<! )$/'],
+            ])->validate()['usernames'];
 
             foreach ($usernames as $username) {
-                Username::updateOrCreate(['world' => $world, 'username' => $username], ['user_id' => $user->id]);
+                $emailByUsername[$username] = $email;
+            }
+        }
+
+        DB::transaction(function () use ($user, $world, $emailByUsername) {
+            Username::forMarket($world)->where('user_id', $user->id)
+                ->whereNotIn('username', array_keys($emailByUsername))->delete();
+
+            foreach ($emailByUsername as $username => $email) {
+                $username = (string) $username;
+                Username::updateOrCreate(
+                    ['world' => $world, 'username' => $username],
+                    ['user_id' => $user->id, 'email' => $email],
+                );
 
                 Listing::withoutTimestamps(fn () => Listing::withoutGlobalScope('market')
                     ->where('world', $world)

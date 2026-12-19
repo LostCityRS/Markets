@@ -309,5 +309,6 @@ name: string;
 register_date: string;
 listing_count: number;
 usernames: Array<any>;
+emails: Array<any>;
 };
 }
