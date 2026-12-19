@@ -23,8 +23,8 @@ class ItemController
         }
 
         $items = Item::forMarket()->active()
-            ->when(! $request->query('include_unlisted', false), function ($query) {
-                $query->listable();
+            ->unless($request->boolean('include_unlisted'), function ($query) use ($request) {
+                $query->where(Item::listingFilter($request->boolean('offer')));
             })
             ->where(function ($q) use ($search) {
                 $q->where('name', 'LIKE', '%' . $search . '%')

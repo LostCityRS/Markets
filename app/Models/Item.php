@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\Market;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -31,12 +32,18 @@ class Item extends Model
         return parent::resolveRouteBindingQuery($query, $value, $field)->forMarket();
     }
 
-    public static function listableIdRule(): Exists
+    public static function listingFilter(bool $offer): Closure
+    {
+        return fn ($query) => $query->where('is_listable', true)
+            ->when($offer, fn ($q) => $q->orWhere('game_id', 995));
+    }
+
+    public static function listableIdRule(bool $offer = false): Exists
     {
         return Rule::exists('items', 'id')
             ->where('world', Market::world())
             ->where('is_active', true)
-            ->where('is_listable', true);
+            ->where(self::listingFilter($offer));
     }
 
     /**

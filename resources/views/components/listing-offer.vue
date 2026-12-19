@@ -184,7 +184,7 @@ const cancelEdit = () => {
                     <ItemSelect
                         v-model="selected"
                         :include-banners="false"
-                        include-unlisted
+                        offer
                         class="w-52"
                     />
 

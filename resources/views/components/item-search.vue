@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const navigateToItem = (item: Data.Item.ItemData) => {
-    router.get(route("items.show", { slug: item.slug }));
+    router.get(route("items.show", { item: item.slug }));
 };
 </script>
 

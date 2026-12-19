@@ -14,6 +14,21 @@ class Stage2005Catalog extends Command
 
     protected $description = 'Stage the 2005 catalog and item sets without altering 2004';
 
+    // These player items were non-tradeable in 274, so their old listability isn't a Market exclusion.
+    private const NEWLY_TRADEABLE = [1724, 3146, 3148, 3209, 3216, 3224];
+
+    private function listable(string $slug, ?Item $base): bool
+    {
+        // The cache also flags puzzle tiles, temporary gear and unused props as tradeable.
+        if (str_starts_with($slug, 'reinitialisation_') || str_starts_with($slug, 'castlewars_')
+            || str_starts_with($slug, 'regicide_alchemy_symbol')
+            || in_array($slug, ['coins', 'reinit', 'banana_left', 'viking_red_splat', 'readbook_dummy', 'mm_monkey_magic', 'mm_monkey_wrench'], true)) {
+            return false;
+        }
+
+        return ! $base || $base->is_listable || in_array($base->game_id, self::NEWLY_TRADEABLE, true);
+    }
+
     public function handle(): int
     {
         $path = $this->argument('export') ?? storage_path('app/private/obj-289.json');
@@ -49,7 +64,7 @@ class Stage2005Catalog extends Command
         }
         $publishedBySlug = $published->keyBy('slug');
         $rows = $rows->map(function (array $row) use ($legacy, $published, $publishedBySlug) {
-            $id = $row['id'];
+            $id = (int) $row['id'];
             if ($published->has($id) && $published[$id]->slug !== $row['debugname']) {
                 throw new RuntimeException("2005 item $id changed slug; handle the existing links explicitly.");
             }
@@ -65,12 +80,12 @@ class Stage2005Catalog extends Command
             return [
                 'world' => 2005,
                 'game_id' => $id,
-                'name' => $row['name'],
+                'name' => $id === 3146 ? 'Poorly cooked karambwan' : $row['name'],
                 'slug' => $row['debugname'],
                 'cost' => $row['cost'],
                 'description' => $row['desc'],
                 'is_active' => $base?->is_active ?? true,
-                'is_listable' => $row['tradeable'] && ($base?->is_listable ?? true),
+                'is_listable' => $row['tradeable'] && $this->listable($row['debugname'], $base),
                 'is_set' => false,
                 'search_aliases' => $base?->getRawOriginal('search_aliases'),
             ];
@@ -93,6 +108,13 @@ class Stage2005Catalog extends Command
 
             foreach ($rows->union($sets)->chunk(250) as $chunk) {
                 DB::table('items')->upsert($chunk->values()->all(), ['world', 'game_id'], ['name', 'cost', 'description', 'is_listable']);
+            }
+
+            Item::forMarket(2005)->where('game_id', 4087)->whereNull('search_aliases')
+                ->update(['search_aliases' => json_encode(['dlegs', 'd legs', 'dragon legs'])]);
+
+            if (! Item::forMarket(2005)->active()->where('game_id', 995)->exists()) {
+                throw new RuntimeException('Coins must be active for 2005 offers.');
             }
 
             $newIds = Item::forMarket(2005)->pluck('id', 'game_id');

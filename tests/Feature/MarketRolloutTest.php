@@ -79,6 +79,48 @@ it('isolates search, API list caches, and direct listing lookups', function () {
         ->component('errors/index/page')->where('unavailableItem', 'Market fixture only'));
 });
 
+it('stages the release catalog without changing 2004 and accepts coins only as payment', function () {
+    Item::forMarket(2004)->whereIn('game_id', [995, 3209])->update(['is_listable' => false]);
+    $legacy = fn () => DB::table('items')->where('world', 2004)->orderBy('id')->get()->toJson();
+    $before = $legacy();
+    $this->artisan('market:stage-2005')->assertSuccessful();
+    expect($legacy())->toBe($before);
+
+    $new = Item::forMarket(2005)->active()->listable()->whereBetween('game_id', [3894, 4088])
+        ->orderBy('game_id')->pluck('slug')->all();
+    expect($new)->toBe([
+        'iron_sickle', 'mm_reinitialisation_hint', 'mm_eye_of_gnome', 'mm_monkey_nuts',
+        'mm_monkey_bar', 'mm_banana_stew', 'damp_tinderbox', 'dragon_platelegs',
+    ]);
+
+    open2005Market();
+    $this->getJson('/api/2005/items?q=dlegs')->assertJsonPath('0.game_id', 4087);
+    $this->getJson('/api/2005/items?q=sulphur')->assertJsonPath('0.game_id', 3209);
+    $this->getJson('/api/2005/items?q=sliding&offer=true')->assertExactJson([]);
+    $this->getJson('/api/2005/items?q=coins')->assertExactJson([]);
+    $this->getJson('/api/2004/items?q=dragon_platelegs')->assertExactJson([]);
+    $this->get('/2004/items/dragon_platelegs')->assertNotFound();
+
+    $user = User::factory()->create()->fresh();
+    foreach ([2004 => 'shark', 2005 => 'dragon_platelegs'] as $world => $slug) {
+        $user->usernames()->create(['username' => 'merchant', 'world' => $world]);
+        $coins = Item::forMarket($world)->where('game_id', 995)->firstOrFail();
+        $this->getJson("/api/$world/items?q=coins&offer=true")->assertJsonPath('0.id', $coins->id);
+        $page = $this->actingAs($user)->get("/$world/items/$slug")->assertOk();
+        $form = $page->viewData('page')['props']['listingForm']->toArray();
+        expect($form['offers'][0]['items'][0]['item_id'])->toBe($coins->id);
+        $form['username'] = 'merchant';
+        $form['quantity'] = 1;
+        $form['offers'][0]['items'][0]['quantity'] = 500;
+        $this->postJson("/$world/listings", [...$form, 'item_id' => $coins->id])->assertJsonValidationErrors('item_id');
+        $this->post("/$world/listings", $form)->assertRedirect("/$world/items/$slug");
+        $id = DB::table('listings')->where('world', $world)->sole()->id;
+        $this->post("/$world/listing/$id/sell", ['id' => $id, 'quantity' => 1, 'offers' => $form['offers']])
+            ->assertRedirect("/$world/listings");
+        $this->get("/$world/items/$slug")->assertInertia(fn (Assert $page) => $page->where('soldListings.data.0.id', $id));
+    }
+});
+
 it('shares only pre-split sales while keeping open listings local', function () {
     open2005Market();
     $old = Item::forMarket(2004)->where('slug', 'shark')->firstOrFail();

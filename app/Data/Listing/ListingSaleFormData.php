@@ -46,7 +46,7 @@ class ListingSaleFormData extends Data
             'offers.*.items.*.item_id' => [
                 'required_with:offers.*.items',
                 'integer',
-                Item::listableIdRule(),
+                Item::listableIdRule(offer: true),
             ],
 
             'offers.*.items.*.quantity' => [
