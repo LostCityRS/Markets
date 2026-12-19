@@ -2,28 +2,24 @@
 const page = usePage();
 
 const currentTab = computed(() => {
-    if (page.url.startsWith("/sales")) return "sales";
-
     const url = new URL(page.url, "http://placeholder");
-    const tab = url.searchParams.get("tab") ?? "buy";
+    if (url.pathname.endsWith("/sales")) return "sales";
 
-    return tab;
+    return url.searchParams.get("tab") ?? "buy";
 });
 
-// momentum-trail's route('home', ...) returns an empty/relative string for
-// the root-path route, so we build the home tab hrefs explicitly.
 const tabs = computed(() => [
     {
         key: "buy",
         label: "Buy Listings",
         mobileLabel: "Buying",
-        href: "/?tab=buy",
+        href: route("home", { tab: "buy" }),
     },
     {
         key: "sell",
         label: "Sell Listings",
         mobileLabel: "Selling",
-        href: "/?tab=sell",
+        href: route("home", { tab: "sell" }),
     },
     {
         key: "sales",
@@ -35,7 +31,7 @@ const tabs = computed(() => [
         key: "favorites",
         label: "Favorites",
         mobileLabel: "Favorites",
-        href: "/?tab=favorites",
+        href: route("home", { tab: "favorites" }),
     },
 ]);
 </script>

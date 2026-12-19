@@ -30,7 +30,7 @@ watch(selectedItem, (item) => {
                 <p>
                     View listings of your favorite items by navigating to the
                     <Link
-                        href="/?tab=favorites"
+                        :href="route('home', { tab: 'favorites' })"
                         class="text-[#90c040] hover:underline"
                         >Favorites tab in the Main Menu</Link
                     >.
